@@ -1,5 +1,6 @@
 import axios from 'axios';
 import log from './log';
+import type { User } from '../types/user';
 
 // BASE CONFIGURATION
 
@@ -205,3 +206,30 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
   if (typeof e.message === 'string' && e.message.trim()) return e.message;
   return fallback;
 }
+
+export const authAPI = {
+  signup: (email: string, password: string) =>
+    api.post('/auth/signup', { email, password }).then((r) => r.data),
+  verifyOtp: (email: string, otp: string) =>
+    api.post('/auth/otp-verify', { email, otp }).then((r) => r.data),
+  login: (email: string, password: string, remember_me = false) =>
+    api.post('/auth/login', { email, password, remember_me }).then((r) => r.data),
+  logout: (allDevices = false) =>
+    api.post('/auth/logout', null, { params: { all_devices: allDevices } }).then((r) => r.data),
+  me: () => api.get<User>('/auth/me').then((r) => r.data),
+  forgotPassword: (email: string) =>
+    api.post('/auth/forgot-password', { email }).then((r) => r.data),
+  resetPassword: (data: { email: string; otp: string; new_password: string; confirm_password: string }) =>
+    api.post('/auth/reset-password', data).then((r) => r.data),
+  setPassword: (data: { new_password: string; confirm_password: string }) =>
+    api.post('/auth/set-password', data).then((r) => r.data),
+  changePassword: (data: { current_password: string; new_password: string; confirm_password: string }) =>
+    api.post('/auth/change-password', data).then((r) => r.data),
+};
+
+export const oauthAPI = {
+  googleLogin: async () => {
+    const { data } = await api.get<{ auth_url: string }>('/auth/google');
+    window.location.href = data.auth_url;
+  },
+};

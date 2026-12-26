@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { getErrorMessage, oauthAPI } from '../../shared/api';
+import { oauthAPI } from '../../shared/api';
+import { getErrorMessage } from '../../shared/errors';
 import { neu } from './neu';
 
 export function GoogleButton() {
@@ -17,7 +18,7 @@ export function GoogleButton() {
         </svg>
         Continue with Google
       </Button>
-      {google.error && <p role="alert" className="text-xs text-destructive">{getErrorMessage(google.error)}</p>}
+      {google.error && <p role="alert" className="text-xs text-destructive">{getErrorMessage(google.error, { 503: 'Google sign-in is unavailable right now.' })}</p>}
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-foreground/10" />
         or continue with email

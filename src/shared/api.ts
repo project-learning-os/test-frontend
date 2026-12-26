@@ -147,7 +147,6 @@ api.interceptors.response.use(
 
 /**
  * Every rejection coming out of this axios instance is normalized to `ApiError`.
- * Use `getErrorMessage(err)` for user-facing toasts so wording stays consistent.
  */
 export interface ApiError {
   status: number;
@@ -156,13 +155,6 @@ export interface ApiError {
   errors?: unknown;
   data?: unknown;
   isNetworkError?: boolean;
-}
-
-export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
-  if (!error) return fallback;
-  const e = error as Partial<ApiError> & { message?: string };
-  if (typeof e.message === 'string' && e.message.trim()) return e.message;
-  return fallback;
 }
 
 export const authAPI = {
@@ -185,6 +177,16 @@ export const authAPI = {
     api.post('/auth/change-password', data).then((r) => r.data),
   resendOtp: (email: string) =>
     api.post('/auth/resend-otp', { email }).then((r) => r.data),
+  createProfile: (data: {
+    account_type: 'learner' | 'educator';
+    username: string;
+    nickname: string;
+    dob: string | null;
+    gender: string | null;
+    mobile_phone_number: string | null;
+    country_code: string | null;
+  }) =>
+    api.post('/auth/create-profile', data).then((r) => r.data),
 };
 
 export const oauthAPI = {

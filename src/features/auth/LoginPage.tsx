@@ -9,7 +9,7 @@ import { FormField } from '../../components/auth/FormField';
 import { GoogleButton } from '../../components/auth/GoogleButton';
 import { neu } from '../../components/auth/neu';
 import { useAuth } from '../../contexts/AuthContext';
-import { getErrorMessage } from '../../shared/api';
+import { getErrorMessage } from '../../shared/errors';
 import { loginSchema } from './schemas';
 
 type Values = z.infer<typeof loginSchema>;
@@ -23,7 +23,7 @@ export function LoginPage() {
   });
   const signIn = useMutation({ mutationFn: (v: Values) => login(v.email, v.password, v.rememberMe) });
   const error = signIn.error
-    ? getErrorMessage(signIn.error)
+    ? getErrorMessage(signIn.error, { 401: 'Incorrect email or password.', 403: 'This account is disabled.' })
     : params.get('error') && 'Google sign-in could not be completed. Please try again.';
 
   return (
@@ -31,6 +31,7 @@ export function LoginPage() {
       title="Sign in"
       footer={<>New to Learning OS? <Link to="/signup" className={neu.link}>Create an account</Link></>}
     >
+      {params.get('reset') && <p role="status" className="text-sm">Password reset. Sign in with your new password.</p>}
       <GoogleButton />
       <form noValidate onSubmit={handleSubmit((v) => signIn.mutate(v))} className="space-y-4">
         <FormField label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />

@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AuthProvider, ProtectedRoute, PublicOnlyRoute } from './contexts/AuthContext';
+import { CompleteProfilePage } from './features/auth/CompleteProfilePage';
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { SignupPage } from './features/auth/SignupPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { AuthLayout } from './components/auth/AuthLayout';
-import './App.css'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,7 +43,9 @@ function AnimatedRoutes() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
-              <Route path="/complete-profile" element={<p>Complete profile: coming next</p>} />
+              <Route path="/complete-profile" element={<CompleteProfilePage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute />}>

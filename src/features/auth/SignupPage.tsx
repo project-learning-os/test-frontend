@@ -8,7 +8,8 @@ import { AuthShell } from '../../components/auth/AuthShell';
 import { FormField } from '../../components/auth/FormField';
 import { GoogleButton } from '../../components/auth/GoogleButton';
 import { neu } from '../../components/auth/neu';
-import { authAPI, getErrorMessage } from '../../shared/api';
+import { authAPI } from '../../shared/api';
+import { getErrorMessage } from '../../shared/errors';
 import { signupSchema } from './schemas';
 
 type Values = z.infer<typeof signupSchema>;
@@ -33,7 +34,7 @@ export function SignupPage() {
       <form noValidate onSubmit={handleSubmit((v) => signup.mutate(v))} className="space-y-4">
         <FormField label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <FormField label="Password" type="password" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
-        {signup.error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(signup.error)}</p>}
+        {signup.error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(signup.error, { 409: 'An account with this email already exists.', 503: "We couldn't send the email. Please try again." })}</p>}
         <Button type="submit" className={neu.primary} disabled={signup.isPending}>
           {signup.isPending ? 'Sending code…' : 'Create account'}
         </Button>

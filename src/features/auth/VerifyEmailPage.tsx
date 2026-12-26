@@ -2,10 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { AuthShell } from '../../components/auth/AuthShell';
 import { neu } from '../../components/auth/neu';
-import { authAPI, getErrorMessage } from '../../shared/api';
+import { OtpField } from '../../components/auth/OtpField';
+import { authAPI } from '../../shared/api';
+import { getErrorMessage } from '../../shared/errors';
+
+const EXPIRED = 'Your signup expired. Please start over.';
 
 export function VerifyEmailPage() {
   const navigate = useNavigate();
@@ -18,7 +21,9 @@ export function VerifyEmailPage() {
   const resend = useMutation({ mutationFn: () => authAPI.resendOtp(email!) });
 
   if (!email) return <Navigate to="/signup" replace />;
-  const error = verify.error ?? resend.error;
+  const error =
+    (verify.error && getErrorMessage(verify.error, { 400: 'That code is invalid or has expired.' })) ||
+    (resend.error && getErrorMessage(resend.error, { 400: EXPIRED }));
 
   return (
     <AuthShell
@@ -34,14 +39,8 @@ export function VerifyEmailPage() {
           verify.mutate(otp);
         }}
       >
-        <InputOTP maxLength={6} inputMode="numeric" pattern="^\d*$" value={otp} onChange={setOtp} aria-label="Verification code">
-          <InputOTPGroup className="w-full justify-between gap-2">
-            {Array.from({ length: 6 }, (_, i) => (
-              <InputOTPSlot key={i} index={i} className={`size-11 rounded-md border-0 ${neu.input}`} />
-            ))}
-          </InputOTPGroup>
-        </InputOTP>
-        {error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>}
+        <OtpField value={otp} onChange={setOtp} />
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {resend.isSuccess && <p role="status" className="text-sm">A new code has been sent.</p>}
         <Button type="submit" className={neu.primary} disabled={otp.length < 6 || verify.isPending}>
           {verify.isPending ? 'Verifying…' : 'Verify email'}

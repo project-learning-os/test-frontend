@@ -7,5 +7,6 @@ export interface User {
     is_email_verified: boolean;
     has_password: boolean;
     has_google: boolean;
+    account_type: 'learner' | 'educator';
     created_at: string;
 }

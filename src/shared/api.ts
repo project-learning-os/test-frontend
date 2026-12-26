@@ -21,39 +21,37 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// TOKEN MANAGEMENT
-let accessToken: string | null = localStorage.getItem('access_token');
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
-export function setAccessToken(token: string | null | undefined) {
-  accessToken = token ?? null;
-  if (accessToken) {
-    localStorage.setItem('access_token', accessToken);
-  } else {
-    localStorage.removeItem('access_token');
+function toApiError(error: any): ApiError {
+  if (!error.response) {
+    const networkError: ApiError = {
+      status: 0,
+      code: 'network_error',
+      message: 'Network error. Please check your connection.',
+      isNetworkError: true,
+    };
+    return networkError;
   }
+  const payload = error.response?.data;
+  const normalized: ApiError = {
+    status: error.response?.status ?? 0,
+    code: payload?.code ?? payload?.error ?? `http_${error.response?.status ?? 0}`,
+    message: payload?.detail || payload?.message || error.message || 'Something went wrong.',
+    errors: payload?.errors,
+    data: payload,
+  };
+  return normalized;
 }
 
-export function getAccessToken() {
-  return accessToken;
-}
-
-export async function refreshSession(): Promise<string | null> {
+export async function refreshSession(): Promise<void> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = axios
-    .post(`${baseURL}auth/refresh-token`, {}, { withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-    .then(({ data }) => {
-      const newToken = typeof data?.access_token === 'string' ? data.access_token : null;
-      // Cookie-only refresh responses (no access_token body) keep the existing token.
-      if (newToken) {
-        setAccessToken(newToken);
-      }
-      return newToken;
-    })
+    .post(`${baseURL}auth/refresh-token`, {}, { withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' }, timeout: 30000 })
+    .then(() => {})
     .catch((error) => {
-      setAccessToken(null);
-      throw error;
+      throw toApiError(error);
     })
     .finally(() => {
       refreshPromise = null;
@@ -71,12 +69,6 @@ api.interceptors.request.use(
       delete config.headers['Content-Type'];
     }
 
-    if (accessToken) {
-      config.headers['Authorization'] = `Bearer ${accessToken}`;
-    } else if (config.headers?.Authorization) {
-      delete config.headers.Authorization;
-    }
-
     if (import.meta.env.VITE_IS_PRODUCTION === 'false') {
       log('Request:', { method: config.method?.toUpperCase(), url: config.url, data: config.data });
     }
@@ -90,15 +82,15 @@ api.interceptors.request.use(
 
 // RESPONSE INTERCEPTOR
 type FailedQueueItem = {
-  resolve: (token: string | null) => void;
+  resolve: () => void;
   reject: (error: unknown) => void;
 };
 
 let isRefreshing = false;
 let failedQueue: FailedQueueItem[] = [];
 
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => (error ? prom.reject(error) : prom.resolve(token)));
+const processQueue = (error?: unknown) => {
+  failedQueue.forEach((prom) => (error ? prom.reject(error) : prom.resolve()));
   failedQueue = [];
 };
 
@@ -120,43 +112,27 @@ api.interceptors.response.use(
       });
     }
 
-    const skipRetryUrls = ['/auth/refresh-token', '/auth/login', '/auth/signup'];
+    const skipRetryUrls = ['/auth/refresh-token', '/auth/login', '/auth/signup', '/auth/otp-verify', '/auth/resend-otp', '/auth/create-profile'];
     const shouldSkipRetry = skipRetryUrls.some(url => originalRequest?.url?.includes(url));
 
     if (error.response?.status === 401 && !originalRequest?._retry && !shouldSkipRetry) {
       if (isRefreshing) {
-        return new Promise<string | null>((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers = originalRequest.headers ?? {};
-            if (token) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            } else {
-              delete originalRequest.headers.Authorization;
-            }
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
+        }).then(() => api(originalRequest));
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
 
       try {
-        const newToken = await refreshSession();
-        originalRequest.headers = originalRequest.headers ?? {};
-        if (newToken) {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        } else {
-          delete originalRequest.headers.Authorization;
-        }
-        processQueue(null, newToken);
+        await refreshSession();
+        processQueue();
         return api(originalRequest);
       } catch (refreshError: any) {
-        processQueue(refreshError, null);
-        const authPaths = ['/login', '/signup', '/forgot-password', '/complete-profile', '/invite'];
-        if (!authPaths.some(p => window.location.pathname.startsWith(p))) {
+        processQueue(refreshError);
+        const authPaths = ['/login', '/signup', '/verify-email', '/forgot-password', '/reset-password', '/complete-profile', '/invite'];
+        if (refreshError.status === 401 && !authPaths.some(p => window.location.pathname.startsWith(p))) {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);
@@ -165,25 +141,7 @@ api.interceptors.response.use(
       }
     }
 
-    if (!error.response) {
-      const networkError: ApiError = {
-        status: 0,
-        code: 'network_error',
-        message: 'Network error. Please check your connection.',
-        isNetworkError: true,
-      };
-      return Promise.reject(networkError);
-    }
-
-    const payload = error.response?.data;
-    const normalized: ApiError = {
-      status: error.response?.status ?? 0,
-      code: payload?.code ?? payload?.error ?? `http_${error.response?.status ?? 0}`,
-      message: payload?.detail || payload?.message || error.message || 'Something went wrong.',
-      errors: payload?.errors,
-      data: payload,
-    };
-    return Promise.reject(normalized);
+    return Promise.reject(toApiError(error));
   }
 );
 
@@ -225,6 +183,8 @@ export const authAPI = {
     api.post('/auth/set-password', data).then((r) => r.data),
   changePassword: (data: { current_password: string; new_password: string; confirm_password: string }) =>
     api.post('/auth/change-password', data).then((r) => r.data),
+  resendOtp: (email: string) =>
+    api.post('/auth/resend-otp', { email }).then((r) => r.data),
 };
 
 export const oauthAPI = {

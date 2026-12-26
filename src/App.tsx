@@ -1,6 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter } from 'react-router';
-import { AuthProvider } from './contexts/AuthContext';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { AuthProvider, ProtectedRoute, PublicOnlyRoute } from './contexts/AuthContext';
+import { LoginPage } from './features/auth/LoginPage';
+import { SignupPage } from './features/auth/SignupPage';
+import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
+import { AuthLayout } from './components/auth/AuthLayout';
 import './App.css'
 
 const queryClient = new QueryClient({
@@ -16,11 +21,44 @@ const queryClient = new QueryClient({
   },
 });
 
+const EXIT_MS = 120;
+
+function AnimatedRoutes() {
+  const location = useLocation();
+  const [shown, setShown] = useState(location);
+  const leaving = location.pathname !== shown.pathname;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(location), leaving ? EXIT_MS : 0);
+    return () => clearTimeout(timer);
+  }, [location, leaving]);
+
+  return (
+    <div className="contents" data-leaving={leaving || undefined}>
+        <Routes location={leaving ? shown : location}>
+          <Route element={<PublicOnlyRoute />}>
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/complete-profile" element={<p>Complete profile: coming next</p>} />
+            </Route>
+          </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<p>Home</p>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    </div>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
+          <AnimatedRoutes />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

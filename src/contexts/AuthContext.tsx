@@ -19,6 +19,7 @@ const DEV_USER: User = {
   is_email_verified: true,
   has_password: true,
   has_google: false,
+  account_type: 'learner',
   created_at: new Date().toISOString(),
 };
 
@@ -42,6 +43,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   isNetworkError: boolean;
+  isServerError: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: (allDevices?: boolean) => Promise<void>;
   refreshUser: () => Promise<User | null>;
@@ -95,6 +97,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const user = data ?? null;
   const isNetworkError = (error as ApiError | null)?.isNetworkError === true;
+const isServerError = error !== null && !isNetworkError && data === undefined;
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -102,12 +105,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isAuthenticated: user !== null,
       isLoading,
       isNetworkError,
+      isServerError,
       login,
       logout,
       refreshUser,
       setUser,
     }),
-    [user, isLoading, isNetworkError, login, logout, refreshUser, setUser]
+    [user, isLoading, isNetworkError, isServerError, login, logout, refreshUser, setUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -120,7 +124,7 @@ export function useAuth(): AuthContextValue {
 }
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading, isNetworkError, refreshUser } = useAuth();
+  const { isAuthenticated, isLoading, isNetworkError, isServerError, refreshUser } = useAuth();
 
   if (isLoading) return <div>Loading...</div>;
 
@@ -128,6 +132,15 @@ export function ProtectedRoute() {
     return (
       <div>
         <p>Network error. Please check your connection.</p>
+        <button onClick={() => refreshUser().catch(() => undefined)}>Retry</button>
+      </div>
+    );
+  }
+
+  if (isServerError) {
+    return (
+      <div>
+        <p>Something went wrong. Please try again.</p>
         <button onClick={() => refreshUser().catch(() => undefined)}>Retry</button>
       </div>
     );

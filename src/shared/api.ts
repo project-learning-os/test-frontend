@@ -5,8 +5,8 @@ import type { User } from '../types/user';
 // BASE CONFIGURATION
 
 const getApiBaseUrl = () => {
-  if (import.meta.env.API_BASE_URL) {
-    return import.meta.env.API_BASE_URL.replace(/\/?$/, '/');
+  if (import.meta.env.VITE_BASE_URL) {
+    return import.meta.env.VITE_BASE_URL.replace(/\/?$/, '/');
   }
   // Default: use /api/ prefix, proxied to backend via vercel.json rewrites
   return '/api/';

@@ -1,6 +1,16 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://backend-kq58.onrender.com/" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*/",
+      "destination": "https://backend-wpie.onrender.com/:path*/"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://backend-wpie.onrender.com/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

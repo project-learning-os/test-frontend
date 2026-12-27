@@ -5,11 +5,10 @@ import type { User } from '../types/user';
 // BASE CONFIGURATION
 
 const getApiBaseUrl = () => {
-  if (import.meta.env.VITE_BASE_URL) {
-    return import.meta.env.VITE_BASE_URL.replace(/\/?$/, '/');
-  }
-  // Default: use /api/ prefix, proxied to backend via vercel.json rewrites
-  return '/api/';
+  // Use backend URL in production, /api/ prefix in development for Vite proxy
+  return import.meta.env.PROD
+    ? 'https://backend-kq58.onrender.com/'
+    : '/api/';
 };
 
 const baseURL = getApiBaseUrl();

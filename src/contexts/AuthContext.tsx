@@ -6,7 +6,6 @@ import { authAPI } from '../shared/api';
 import type { ApiError } from '../shared/api';
 import type { User } from '../types/user';
 
-const SESSION_FLAG = 'logged_in';
 const ME_KEY = ['me'] as const;
 const isDev = import.meta.env.VITE_IS_PRODUCTION === 'false';
 
@@ -23,13 +22,8 @@ const DEV_USER: User = {
   created_at: new Date().toISOString(),
 };
 
-function hasSessionFlag(): boolean {
-  return document.cookie.split('; ').some((c) => c.startsWith(`${SESSION_FLAG}=`));
-}
-
 async function fetchMe(): Promise<User | null> {
   if (isDev) return DEV_USER;
-  if (!hasSessionFlag()) return null;
   try {
     return await authAPI.me();
   } catch (err) {

@@ -4,14 +4,9 @@ import type { User } from '../types/user';
 
 // BASE CONFIGURATION
 
-const getApiBaseUrl = () => {
-  // Use backend URL in production, /api/ prefix in development for Vite proxy
-  return import.meta.env.PROD
-    ? 'https://backend-kq58.onrender.com/'
-    : '/api/';
-};
-
-const baseURL = getApiBaseUrl();
+// Always same-origin: Vite proxies /api in development, vercel.json rewrites it in production.
+// Calling Render directly would make the auth cookies cross-site.
+const baseURL = '/api/';
 
 const api = axios.create({
   baseURL,
@@ -46,15 +41,20 @@ function toApiError(error: any): ApiError {
 export async function refreshSession(): Promise<void> {
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = axios
-    .post(`${baseURL}auth/refresh-token`, {}, { withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' }, timeout: 30000 })
-    .then(() => {})
-    .catch((error) => {
-      throw toApiError(error);
-    })
-    .finally(() => {
-      refreshPromise = null;
-    });
+  const request = (): Promise<void> =>
+    axios
+      .post(`${baseURL}auth/refresh-token`, {}, { withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' }, timeout: 30000 })
+      .then(() => {})
+      .catch((error) => {
+        if (error.response?.status === 409) return; // another tab already refreshed
+        throw toApiError(error);
+      });
+
+  // The Web Lock lets only one tab refresh at a time.
+  const run: Promise<void> = navigator.locks ? navigator.locks.request('auth-refresh', request) : request();
+  refreshPromise = run.finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }

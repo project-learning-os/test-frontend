@@ -23,7 +23,8 @@ const queryClient = new QueryClient({
   },
 });
 
-const EXIT_MS = 120;
+// Keep in step with the .page exit transition in index.css.
+const EXIT_MS = 180;
 
 function AnimatedRoutes() {
   const location = useLocation();

@@ -28,7 +28,7 @@ export function VerifyEmailPage() {
   return (
     <AuthShell
       title="Check your inbox"
-      description={`Enter the six-digit code we sent to ${email}.`}
+      description={`We sent an email to ${email}. Enter the six-digit code from it. If it says you already have an account, sign in instead.`}
       footer={<>Wrong address? <Link to="/signup" className={neu.link}>Start over</Link></>}
     >
       <form

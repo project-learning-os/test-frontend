@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { AuthShell } from '../../components/auth/AuthShell';
 import { FormField } from '../../components/auth/FormField';
 import { GoogleButton } from '../../components/auth/GoogleButton';
+import { live } from '../../components/auth/live';
 import { neu } from '../../components/auth/neu';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../shared/errors';
@@ -20,6 +21,7 @@ export function LoginPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '', rememberMe: false },
+    ...live,
   });
   const signIn = useMutation({ mutationFn: (v: Values) => login(v.email, v.password, v.rememberMe) });
   const error = signIn.error
@@ -34,8 +36,8 @@ export function LoginPage() {
       {params.get('reset') && <p role="status" className="text-sm">Password reset. Sign in with your new password.</p>}
       <GoogleButton />
       <form noValidate onSubmit={handleSubmit((v) => signIn.mutate(v))} className="space-y-4">
-        <FormField label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-        <FormField label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
+        <FormField required label="Email address" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+        <FormField required label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <div className="flex items-center justify-between text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" className="size-4 accent-primary" {...register('rememberMe')} />

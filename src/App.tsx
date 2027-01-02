@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AuthProvider, ProtectedRoute, PublicOnlyRoute } from './contexts/AuthContext';
 import { CompleteProfilePage } from './features/auth/CompleteProfilePage';
@@ -9,6 +9,8 @@ import { LoginPage } from './features/auth/LoginPage';
 import { SignupPage } from './features/auth/SignupPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { AuthLayout } from './components/auth/AuthLayout';
+
+const DeskPage = lazy(() => import('./features/desk/DeskPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,7 +52,7 @@ function AnimatedRoutes() {
             </Route>
           </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<p>Home</p>} />
+            <Route path="/" element={<Suspense><DeskPage /></Suspense>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

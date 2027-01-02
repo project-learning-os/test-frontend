@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.29",
+    "@tabler/icons-react": "^3.65.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",
     "@vercel/config": "^0.16.5",
@@ -18,12 +20,18 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "input-otp": "^1.5.0",
+    "katex": "^0.19.4",
     "lucide-react": "^1.96.0",
+    "perfect-freehand": "^1.2.3",
     "radix-ui": "^1.10.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
+    "react-markdown": "^10.1.0",
     "react-router": "^7.18.8",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"
@@ -38,6 +46,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

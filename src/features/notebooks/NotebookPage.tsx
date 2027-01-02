@@ -4,10 +4,9 @@ import { IconArrowBarLeft, IconArrowBarRight, IconArrowLeft, IconChevronLeft, Ic
 import { Link, useParams } from 'react-router';
 import { movePage } from './model';
 import { PageEditor } from './PageEditor';
+import { rail, railButton } from './ToolRails';
 import { addPage, listPages, removePage, savePages } from './store';
 import { useNotebooks } from './useNotebooks';
-
-const tool = 'press grid size-8 place-items-center rounded-full disabled:opacity-30';
 
 export default function NotebookPage() {
   const { id = '' } = useParams();
@@ -45,20 +44,20 @@ export default function NotebookPage() {
   if (!notebook || !page) return null;
 
   return (
-    <main className="desk-bg flex h-svh flex-col gap-1 px-2 pt-28 pb-2 md:pt-16">
-      <div className="glass flex max-w-full flex-wrap items-center justify-center gap-0.5 self-center rounded-full px-2 py-1 text-sm">
-        <Link to="/notebooks" aria-label="Back to notebooks" className={tool}><IconArrowLeft size={16} stroke={1.7} /></Link>
-        <h1 className="max-w-40 truncate px-1 font-medium">{notebook.title}</h1>
-        <button className={tool} aria-label="Previous page" title="Previous page" disabled={at === 0} onClick={() => go(at - 1)}><IconChevronLeft size={16} stroke={1.7} /></button>
-        <span className="tabular-nums text-muted-foreground">{at + 1} / {pages.length}</span>
-        <button className={tool} aria-label="Next page" title="Next page" disabled={at === pages.length - 1} onClick={() => go(at + 1)}><IconChevronRight size={16} stroke={1.7} /></button>
-        <button className={tool} aria-label="Add page" title="Add page" onClick={() => run(add())}><IconPlus size={16} stroke={1.7} /></button>
-        <button className={tool} aria-label="Move page back" title="Move page back" disabled={at === 0} onClick={() => go(at).then(() => move(-1))}><IconArrowBarLeft size={16} stroke={1.7} /></button>
-        <button className={tool} aria-label="Move page forward" title="Move page forward" disabled={at === pages.length - 1} onClick={() => go(at).then(() => move(1))}><IconArrowBarRight size={16} stroke={1.7} /></button>
-        <button className={tool} aria-label="Delete page" title="Delete page" disabled={pages.length === 1} onClick={() => confirm('Delete this page?') && run(removePage(page.id))}><IconTrash size={16} stroke={1.7} /></button>
+    <main className="desk-bg flex h-svh gap-2 p-2 portrait:flex-col">
+      <div role="toolbar" aria-label="Pages" className={rail}>
+        <Link to="/notebooks" aria-label="Back to notebooks" className={railButton}><IconArrowLeft size={16} stroke={1.7} /></Link>
+        <h1 className="max-h-32 max-w-40 truncate py-1 text-sm font-medium [writing-mode:vertical-rl] portrait:[writing-mode:horizontal-tb]">{notebook.title}</h1>
+        <button className={railButton} aria-label="Previous page" title="Previous page" disabled={at === 0} onClick={() => go(at - 1)}><IconChevronLeft size={16} stroke={1.7} /></button>
+        <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">{at + 1} / {pages.length}</span>
+        <button className={railButton} aria-label="Next page" title="Next page" disabled={at === pages.length - 1} onClick={() => go(at + 1)}><IconChevronRight size={16} stroke={1.7} /></button>
+        <button className={railButton} aria-label="Add page" title="Add page" onClick={() => run(add())}><IconPlus size={16} stroke={1.7} /></button>
+        <button className={railButton} aria-label="Move page back" title="Move page back" disabled={at === 0} onClick={() => go(at).then(() => move(-1))}><IconArrowBarLeft size={16} stroke={1.7} /></button>
+        <button className={railButton} aria-label="Move page forward" title="Move page forward" disabled={at === pages.length - 1} onClick={() => go(at).then(() => move(1))}><IconArrowBarRight size={16} stroke={1.7} /></button>
+        <button className={railButton} aria-label="Delete page" title="Delete page" disabled={pages.length === 1} onClick={() => confirm('Delete this page?') && run(removePage(page.id))}><IconTrash size={16} stroke={1.7} /></button>
       </div>
-      <p role="status" className="text-center text-xs text-muted-foreground">{status}</p>
-      <PageEditor key={page.id} page={page} onSaveState={setStatus} />
+      <PageEditor key={page.id} page={page} paper={notebook.paper} tint={notebook.tint} onSaveState={setStatus} />
+      <p role="status" className="pointer-events-none fixed right-3 bottom-1 text-[11px] text-muted-foreground">{status}</p>
     </main>
   );
 }

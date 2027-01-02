@@ -1,8 +1,12 @@
+import type { Paper } from './paper';
+
 export interface Notebook {
   id: string;
   userId: number;
   title: string;
   color: string;
+  paper?: Paper;
+  tint?: string;
   createdAt: string;
   updatedAt: string;
 }

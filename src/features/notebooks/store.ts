@@ -36,8 +36,8 @@ export async function listNotebooks(userId: number) {
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function createNotebook(userId: number, color: string) {
-  const notebook: Notebook = { id: crypto.randomUUID(), userId, title: 'Untitled', color, createdAt: now(), updatedAt: now() };
+export async function createNotebook(userId: number, details: Pick<Notebook, 'title' | 'color' | 'paper' | 'tint'>) {
+  const notebook: Notebook = { id: crypto.randomUUID(), userId, ...details, createdAt: now(), updatedAt: now() };
   await tx(['notebooks', 'pages'], 'readwrite', (t) => {
     t.objectStore('notebooks').put(notebook);
     t.objectStore('pages').put(blankPage(notebook.id, 0));
@@ -45,8 +45,8 @@ export async function createNotebook(userId: number, color: string) {
   return notebook;
 }
 
-export const saveNotebook = ({ id, userId, title, color, createdAt }: Notebook) =>
-  tx(['notebooks'], 'readwrite', (t) => t.objectStore('notebooks').put({ id, userId, title, color, createdAt, updatedAt: now() }));
+export const saveNotebook = ({ id, userId, title, color, paper, tint, createdAt }: Notebook) =>
+  tx(['notebooks'], 'readwrite', (t) => t.objectStore('notebooks').put({ id, userId, title, color, paper, tint, createdAt, updatedAt: now() }));
 
 export const setPinned = (id: string, pinned: boolean) =>
   tx(['pins'], 'readwrite', (t) => {

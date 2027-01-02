@@ -9,6 +9,7 @@ import { useInk } from './useInk';
 import type { Tool } from './useInk';
 import { useNotes } from './useNotes';
 import './desk.css';
+import { Shelf } from '@/features/notebooks/Shelf';
 
 function Desk({ userId, name }: { userId: number; name: string }) {
   const [tool, setTool] = useState<Tool>('pen');
@@ -29,6 +30,7 @@ function Desk({ userId, name }: { userId: number; name: string }) {
           Your notes can’t be saved in this browser.
         </p>
       )}
+      <Shelf />
       <Toolbar tool={tool} size={size} color={color} notesFull={full} onTool={setTool} onSize={setSize} onColor={setColor} onNote={add} canUndo={ink.canUndo} onUndo={ink.undo} />
     </main>
   );

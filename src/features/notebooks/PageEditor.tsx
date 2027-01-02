@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CaptureUpdateAction, Excalidraw, getSceneVersion, MainMenu, restoreElements } from '@excalidraw/excalidraw';
+import type { ExcalidrawImperativeAPI, NormalizedZoomValue } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import '@excalidraw/excalidraw/index.css';
+import './editor.css';
+import { fitPage } from './model';
+import type { Page } from './model';
+import { saveElements } from './store';
+
+const SAVE_DELAY_MS = 800;
+
+export function PageEditor({ page, onSaveState }: { page: Page; onSaveState: (state: string) => void }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const api = useRef<ExcalidrawImperativeAPI | null>(null);
+  const [fit, setFit] = useState<ReturnType<typeof fitPage> | null>(null);
+  const initial = useMemo(() => restoreElements(page.elements as ExcalidrawElement[], null), [page]);
+  const version = useRef(getSceneVersion(initial));
+  const pending = useRef<ExcalidrawElement[] | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  function flush() {
+    window.clearTimeout(timer.current);
+    const elements = pending.current;
+    if (!elements) return;
+    pending.current = null;
+    saveElements(page.id, elements)
+      .then(() => onSaveState('Saved on this device'))
+      .catch(() => {
+        pending.current ??= elements;
+        onSaveState('Could not save');
+      });
+  }
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setFit(fitPage(entry.contentRect.width, entry.contentRect.height)));
+    observer.observe(frame.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush();
+    };
+  }, []);
+
+  const view = (zoom: number) => ({ scrollX: 0, scrollY: 0, zoom: { value: zoom as NormalizedZoomValue } });
+
+  function lockView() {
+    const current = api.current?.getAppState();
+    if (!current || !fit) return;
+    if (Math.abs(current.scrollX) < 0.5 && Math.abs(current.scrollY) < 0.5 && Math.abs(current.zoom.value - fit.zoom) < 0.001) return;
+    api.current!.updateScene({ appState: view(fit.zoom), captureUpdate: CaptureUpdateAction.NEVER });
+  }
+
+  useEffect(lockView, [fit]);
+
+  function onChange(elements: readonly ExcalidrawElement[]) {
+    lockView();
+    if (elements.some((e) => e.type === 'image' && !e.isDeleted)) {
+      api.current?.updateScene({ elements: elements.filter((e) => e.type !== 'image') });
+      return;
+    }
+    const next = getSceneVersion(elements);
+    if (next === version.current) return;
+    version.current = next;
+    pending.current = elements.filter((e) => !e.isDeleted);
+    onSaveState('Saving…');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, SAVE_DELAY_MS);
+  }
+
+  return (
+    <div ref={frame} className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+      {fit && (
+        <div
+          className="notebook-page relative shrink-0 bg-white shadow-lg"
+          style={{ width: fit.width, height: fit.height }}
+          onWheelCapture={(e) => e.stopPropagation()}
+          onDropCapture={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          <div aria-hidden className="absolute inset-y-4 left-1/2 w-px bg-slate-300" />
+          <Excalidraw
+            excalidrawAPI={(value) => (api.current = value)}
+            initialData={{ elements: initial, appState: { viewBackgroundColor: 'transparent', ...view(fit.zoom) } }}
+            onChange={onChange}
+            onScrollChange={lockView}
+            onPaste={(data) => !data.files}
+            UIOptions={{ tools: { image: false }, canvasActions: { loadScene: false, export: false, saveToActiveFile: false, saveAsImage: false, changeViewBackgroundColor: false, toggleTheme: false } }}
+          >
+            <MainMenu>
+              <MainMenu.DefaultItems.ClearCanvas />
+            </MainMenu>
+          </Excalidraw>
+        </div>
+      )}
+    </div>
+  );
+}

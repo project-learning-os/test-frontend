@@ -1,0 +1,4 @@
+.notebook-page .zoom-actions,
+.notebook-page .sidebar-trigger {
+  display: none;
+}

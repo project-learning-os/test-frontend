@@ -12,6 +12,8 @@ import { AuthLayout } from './components/auth/AuthLayout';
 import { ComingSoonPage } from './features/home/ComingSoonPage';
 import { HomeLayout } from './features/home/HomeLayout';
 
+const NotebooksPage = lazy(() => import('./features/notebooks/NotebooksPage'));
+const NotebookPage = lazy(() => import('./features/notebooks/NotebookPage'));
 const DeskPage = lazy(() => import('./features/desk/DeskPage'));
 
 const queryClient = new QueryClient({
@@ -56,6 +58,8 @@ function AnimatedRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route element={<HomeLayout />}>
               <Route path="/" element={<DeskPage />} />
+              <Route path="/notebooks" element={<NotebooksPage />} />
+              <Route path="/notebooks/:id" element={<NotebookPage />} />
               <Route path="/profile" element={<ComingSoonPage title="Profile" />} />
               <Route path="/settings" element={<ComingSoonPage title="Settings" />} />
               {['Progress', 'Calendar', 'Search', 'Discover'].map((title) => (

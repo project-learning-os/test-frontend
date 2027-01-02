@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IconNotebook, IconPin, IconPinnedFilled, IconPlus } from '@tabler/icons-react';
 import { Link, useNavigate } from 'react-router';
 import { NotebookForm } from './NotebookForm';
+import { Rings } from './Rings';
 import type { Details } from './NotebookForm';
 import { createNotebook, setPinned } from './store';
 import { useNotebooks } from './useNotebooks';
@@ -25,27 +26,24 @@ export function Shelf() {
       </button>
       <aside aria-label="Notebooks" className={`absolute bottom-20 left-5 z-10 w-56 flex-col md:bottom-24 md:flex ${open ? 'flex' : 'hidden'}`}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-[Excalifont,cursive] text-xl">My notebooks</h2>
+          <h2 className="font-heading text-base font-semibold">My notebooks</h2>
           <NotebookForm
             heading="New notebook"
             onSubmit={(d) => create(d).catch(fail)}
             trigger={<button aria-label="New notebook" className="press glass grid size-8 place-items-center rounded-full"><IconPlus size={16} stroke={1.7} /></button>}
           />
         </div>
-        <ul className="flex flex-col px-1">
-          {notebooks.slice(0, 6).map((n, i) => (
-            <li key={n.id} className="thumb drop group relative hover:translate-x-2 focus-within:translate-x-2" style={{ marginLeft: (i % 3) * 5, marginRight: ((i + 1) % 3) * 4 }}>
-              <Link
-                to={`/notebooks/${n.id}`}
-                className="flex h-10 items-center rounded-l-md rounded-r-sm border-b-2 border-black/20 pr-9 pl-7 text-sm font-medium text-neutral-900 shadow-[0_3px_6px_#0002,inset_0_1px_0_#fff6]"
-                style={{ background: `repeating-linear-gradient(#f8fafc 0 2px, #0003 2px 3px, transparent 3px 6px) 9px 3px / 7px calc(100% - 6px) no-repeat, linear-gradient(90deg, transparent calc(100% - 7px), #fdfaf0 0), ${n.color}` }}
-              >
+        <ul className="flex flex-col gap-1 pl-2">
+          {notebooks.slice(0, 6).map((n) => (
+            <li key={n.id} className="group relative pr-8">
+              <Link to={`/notebooks/${n.id}`} className="relative flex h-10 items-center rounded-r-md rounded-l-sm border-b-2 border-black/20 pr-3 pl-5 text-sm font-medium text-neutral-900 shadow-sm transition-[filter,box-shadow] hover:shadow-md hover:brightness-105" style={{ background: n.color }}>
+                <Rings count={4} />
                 <span className="truncate">{n.title}</span>
               </Link>
               <button
                 aria-label={n.pinned ? `Unpin ${n.title}` : `Pin ${n.title}`}
                 aria-pressed={n.pinned}
-                className={`press absolute top-1.5 right-2 grid size-7 place-items-center rounded-full text-neutral-900 ${n.pinned ? '' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'}`}
+                className={`press absolute top-1.5 right-0 grid size-7 place-items-center rounded-full text-neutral-900 ${n.pinned ? '' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'}`}
                 onClick={() => setPinned(n.id, !n.pinned).then(refresh).catch(fail)}
               >
                 {n.pinned ? <IconPinnedFilled size={15} /> : <IconPin size={15} stroke={1.7} />}

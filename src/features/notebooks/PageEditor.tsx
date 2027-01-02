@@ -10,7 +10,7 @@ import { saveElements } from './store';
 import { paperStyle } from './paper';
 import type { Paper } from './paper';
 import { ToolRails } from './ToolRails';
-import type { ItemStyle, ToolType } from './ToolRails';
+import type { Keys, Style, ToolType } from './ToolRails';
 
 const SAVE_DELAY_MS = 800;
 
@@ -22,32 +22,37 @@ export function PageEditor({ page, paper, tint, onSaveState }: { page: Page; pap
   const version = useRef(getSceneVersion(initial));
   const pending = useRef<ExcalidrawElement[] | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const [ui, setUi] = useState({ tool: 'freedraw', color: '#1e1e1e', width: 2, filled: false });
+  const [ui, setUi] = useState<{ tool: string; selected: string[]; values: Style }>({ tool: 'freedraw', selected: [], values: { strokeColor: '#1e1e1e', strokeWidth: 2, opacity: 100 } });
+  const [help, setHelp] = useState(false);
 
   function setTool(type: ToolType) {
     api.current?.setActiveTool({ type, locked: true });
   }
 
-  function setStyle(style: ItemStyle) {
+  const currentKey = (key: string) => `currentItem${key[0].toUpperCase()}${key.slice(1)}`;
+
+  function setStyle(style: Style) {
     const editor = api.current;
     if (!editor) return;
-    const state = editor.getAppState();
+    const { selectedElementIds } = editor.getAppState();
+    const all = editor.getSceneElementsIncludingDeleted();
+    const changed = all.map((e) => {
+      if (!selectedElementIds[e.id]) return e;
+      const round = 'roundness' in style && { roundness: style.roundness === 'round' ? { type: e.type === 'rectangle' ? 3 : 2 } : null };
+      return newElementWith(e, { ...style, ...round } as object);
+    });
     editor.updateScene({
-      elements: editor.getSceneElementsIncludingDeleted().map((e) => (state.selectedElementIds[e.id] ? newElementWith(e, style) : e)),
-      appState: {
-        currentItemStrokeColor: style.strokeColor ?? state.currentItemStrokeColor,
-        currentItemStrokeWidth: style.strokeWidth ?? state.currentItemStrokeWidth,
-        currentItemBackgroundColor: style.backgroundColor ?? state.currentItemBackgroundColor,
-        currentItemFillStyle: style.backgroundColor ? 'solid' : state.currentItemFillStyle,
-      },
+      // Text has to be measured again after a font or size change.
+      elements: 'fontSize' in style || 'fontFamily' in style ? restoreElements(changed, null, { refreshDimensions: true }) : changed,
+      appState: Object.fromEntries(Object.entries(style).map(([key, value]) => [currentKey(key), value])) as unknown as AppState,
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
   }
 
-  // Excalidraw has no public undo method, so this sends its own shortcut.
-  function history(redo: boolean) {
+  // Excalidraw has no public API for these actions, so this sends its own shortcuts.
+  function press([key, code, mod, shiftKey]: Keys) {
     const mac = /Mac|iP(hone|ad)/.test(navigator.userAgent);
-    frame.current?.querySelector('.excalidraw')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: !mac, metaKey: mac, shiftKey: redo, bubbles: true }));
+    frame.current?.querySelector('.excalidraw')?.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey: mod && !mac, metaKey: mod && mac, shiftKey, bubbles: true }));
   }
 
   function flush() {
@@ -91,7 +96,10 @@ export function PageEditor({ page, paper, tint, onSaveState }: { page: Page; pap
   useEffect(lockView, [fit]);
 
   function onChange(elements: readonly ExcalidrawElement[], state: AppState) {
-    const now = { tool: state.activeTool.type, color: state.currentItemStrokeColor, width: state.currentItemStrokeWidth, filled: state.currentItemBackgroundColor !== 'transparent' };
+    const chosen = elements.filter((e) => state.selectedElementIds[e.id]);
+    const keys = ['strokeColor', 'backgroundColor', 'fillStyle', 'strokeWidth', 'strokeStyle', 'roughness', 'roundness', 'opacity', 'fontFamily', 'fontSize', 'textAlign', 'startArrowhead', 'endArrowhead'];
+    const values = Object.fromEntries(keys.map((key) => [key, (state as unknown as Style)[currentKey(key)]])) as Style;
+    const now = { tool: state.activeTool.type, selected: chosen.map((e) => e.type), values };
     if (JSON.stringify(now) !== JSON.stringify(ui)) setUi(now);
     lockView();
     if (elements.some((e) => e.type === 'image' && !e.isDeleted)) {
@@ -115,6 +123,12 @@ export function PageEditor({ page, paper, tint, onSaveState }: { page: Page; pap
           className="notebook-page relative shrink-0 rounded-md shadow-lg"
           style={{ width: fit.width, height: fit.height, ...paperStyle(paper, tint, fit.zoom) }}
           onWheelCapture={(e) => e.stopPropagation()}
+          onKeyDownCapture={(e) => {
+            // "?" would open Excalidraw's help, which links to its own sites.
+            if (e.key !== '?' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+            e.stopPropagation();
+            setHelp(true);
+          }}
           onDropCapture={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -132,7 +146,7 @@ export function PageEditor({ page, paper, tint, onSaveState }: { page: Page; pap
         </div>
       )}
     </div>
-    <ToolRails {...ui} onTool={setTool} onStyle={setStyle} onHistory={history} />
+    <ToolRails {...ui} onTool={setTool} onStyle={setStyle} onKeys={press} help={help} onHelp={setHelp} />
     </>
   );
 }

@@ -1,3 +1,3 @@
-.notebook-page .layer-ui__wrapper {
-  display: none;
-}
+/* All of Excalidraw's own UI, desktop and mobile. Ours replaces it. */
+.notebook-page :is(.layer-ui__wrapper, .App-bottom-bar, .App-mobile-menu, .mobile-misc-tools-container, .App-toolbar-container, .HintViewer, .context-menu, .default-sidebar),
+.excalidraw-modal-container { display: none !important; }

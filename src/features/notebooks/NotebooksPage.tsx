@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IconEdit, IconPin, IconPinnedFilled, IconPlus, IconTrash } from '@tabler/icons-react';
 import { Link, useNavigate } from 'react-router';
 import { NotebookForm } from './NotebookForm';
+import { Rings } from './Rings';
 import type { Details } from './NotebookForm';
 import { createNotebook, removeNotebook, saveNotebook, setPinned } from './store';
 import { useNotebooks } from './useNotebooks';
@@ -40,7 +41,7 @@ export default function NotebooksPage() {
         {shown.map((n) => (
           <li key={n.id} className="flex flex-col gap-2">
             <Link to={`/notebooks/${n.id}`} aria-label={`Open ${n.title}`} className="relative aspect-4/3 rounded-r-xl rounded-l-sm shadow-md transition-transform hover:-translate-y-1 motion-reduce:transition-none" style={{ background: n.color }}>
-              <span aria-hidden className="absolute inset-y-2 -left-1.5 w-4 bg-[repeating-linear-gradient(to_bottom,#6b7280_0_3px,transparent_3px_12px)]" />
+              <Rings count={8} />
             </Link>
             <p className="truncate px-1 font-medium">{n.title}</p>
             <div className="flex items-center gap-1">

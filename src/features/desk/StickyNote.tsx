@@ -16,18 +16,26 @@ export function StickyNote({ note, onEdit, onRemove }: Props) {
     if (drag) setDrag({ ...drag, dx: event.clientX - drag.startX, dy: event.clientY - drag.startY });
   }
 
-  function drop() {
-    if (drag) onEdit(note.id, { x: note.x + drag.dx, y: Math.max(112, note.y + drag.dy) });
+  function drop(e: PointerEvent) {
+    const el = e.currentTarget.parentElement!;
+    // offsetLeft is where the note is really drawn, including the on-screen clamp.
+    if (drag) onEdit(note.id, { x: el.offsetLeft + drag.dx - el.offsetParent!.clientWidth / 2, y: Math.max(112, el.offsetTop + drag.dy) });
     setDrag(null);
   }
 
   return (
     <div
-      className="absolute flex w-44 flex-col rounded-sm shadow-md"
-      style={{ left: `calc(50% + ${note.x + (drag?.dx ?? 0)}px)`, top: note.y + (drag?.dy ?? 0), background: note.color }}
+      data-drag={drag ? true : undefined}
+      className="note group absolute flex w-44 flex-col rounded-md"
+      style={{
+        left: `clamp(8px, calc(50% + ${note.x}px), calc(100% - 184px))`,
+        top: `clamp(112px, ${note.y}px, calc(100% - 260px))`,
+        translate: drag ? `${drag.dx}px ${drag.dy}px` : undefined,
+        background: `linear-gradient(165deg, #ffffff66, transparent 45%), ${note.color}`,
+      }}
     >
       <div
-        className="flex h-6 cursor-grab touch-none justify-end active:cursor-grabbing"
+        className="flex h-7 cursor-grab touch-none justify-end active:cursor-grabbing"
         onPointerDown={(e) => {
           if (e.target !== e.currentTarget) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -37,7 +45,7 @@ export function StickyNote({ note, onEdit, onRemove }: Props) {
         onPointerUp={drop}
         onPointerCancel={drop}
       >
-        <button aria-label="Delete note" className="px-1 text-neutral-600" onClick={() => onRemove(note.id)}>
+        <button aria-label="Delete note" className="press m-0.5 grid size-6 place-items-center rounded-full bg-black/10 text-neutral-700 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100" onClick={() => onRemove(note.id)}>
           <IconX size={14} />
         </button>
       </div>

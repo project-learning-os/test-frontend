@@ -18,7 +18,7 @@ function Desk({ userId, name }: { userId: number; name: string }) {
   const ink = useInk(userId, tool, size, color);
 
   return (
-    <main className="relative h-svh w-full overflow-hidden bg-warm-canvas bg-[radial-gradient(color-mix(in_oklab,var(--foreground)_18%,transparent)_1.2px,transparent_1.2px)] bg-size-[22px_22px] bg-top">
+    <main className="desk desk-bg relative h-svh w-full overflow-hidden">
       <Greeting userId={userId} name={name} />
       <InkLayer tool={tool} ink={ink} />
       {notes.map((note) => (

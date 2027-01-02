@@ -56,6 +56,8 @@ function AnimatedRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route element={<HomeLayout />}>
               <Route path="/" element={<DeskPage />} />
+              <Route path="/profile" element={<ComingSoonPage title="Profile" />} />
+              <Route path="/settings" element={<ComingSoonPage title="Settings" />} />
               {['Progress', 'Calendar', 'Search', 'Discover'].map((title) => (
                 <Route key={title} path={`/${title.toLowerCase()}`} element={<ComingSoonPage title={title} />} />
               ))}

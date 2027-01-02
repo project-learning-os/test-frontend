@@ -1,5 +1,5 @@
 import type { Stroke } from './ink';
-import type { Note } from './useNotes';
+import type { Note } from './noteList';
 
 const DB_NAME = 'learning-os-desk';
 const STORE = 'ink';

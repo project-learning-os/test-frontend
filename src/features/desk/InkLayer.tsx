@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { toPath } from './ink';
 import type { Stroke } from './ink';
-import { ERASER_RADIUS, useInk } from './useInk';
-import type { Tool } from './useInk';
+import { ERASER_RADIUS } from './useInk';
+import type { Tool, useInk } from './useInk';
 
 const InkPath = memo(function InkPath({ stroke, done }: { stroke: Stroke; done: boolean }) {
   return <path d={toPath(stroke, done)} fill={stroke.color ?? 'currentColor'} />;
@@ -13,8 +13,8 @@ const eraserCursor = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${ERASER_RADIUS}" fill="white" stroke="black"/></svg>`,
 )}") ${size / 2} ${size / 2}, cell`;
 
-export function InkLayer({ userId, tool, size: penSize, color }: { userId: number; tool: Tool; size: number; color: string }) {
-  const { strokes, live, status, handlers } = useInk(userId, tool, penSize, color);
+export function InkLayer({ tool, ink }: { tool: Tool; ink: ReturnType<typeof useInk> }) {
+  const { strokes, live, status, handlers } = ink;
 
   return (
     <>
@@ -32,7 +32,7 @@ export function InkLayer({ userId, tool, size: penSize, color }: { userId: numbe
         </svg>
       </svg>
       {status === 'error' && (
-        <p role="alert" className="absolute inset-x-0 top-4 text-center text-sm text-destructive">
+        <p role="alert" className="absolute inset-x-0 bottom-20 text-center text-sm text-destructive">
           Your drawing can’t be saved in this browser.
         </p>
       )}

@@ -1,4 +1,4 @@
-import { IconEraser, IconNote, IconPalette, IconPencil } from '@tabler/icons-react';
+import { IconArrowBackUp, IconEraser, IconNote, IconPalette, IconPencil } from '@tabler/icons-react';
 import { DockItem } from './DockItem';
 import type { Tool } from './useInk';
 
@@ -13,13 +13,15 @@ interface Props {
   size: number;
   color: string;
   notesFull: boolean;
+  canUndo: boolean;
+  onUndo: () => void;
   onTool: (tool: Tool) => void;
   onSize: (size: number) => void;
   onColor: (color: string) => void;
   onNote: (paper: string) => void;
 }
 
-export function Toolbar({ tool, size, color, notesFull, onTool, onSize, onColor, onNote }: Props) {
+export function Toolbar({ tool, size, color, notesFull, canUndo, onUndo, onTool, onSize, onColor, onNote }: Props) {
   const pick = (next: string) => {
     onColor(next);
     onTool('pen');
@@ -68,7 +70,13 @@ export function Toolbar({ tool, size, color, notesFull, onTool, onSize, onColor,
           </button>
         ))}
       />
-      <DockItem label="Eraser" icon={<IconEraser />} active={tool === 'eraser'} onClick={() => onTool('eraser')} options={[]} />
+      <DockItem label="Eraser" icon={<IconEraser />} active={tool === 'eraser'} onClick={() => onTool('eraser')}
+        options={[
+          <button key="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} className={`${dot} disabled:opacity-40`} onClick={onUndo}>
+            <IconArrowBackUp size={18} />
+          </button>,
+        ]}
+      />
     </div>
   );
 }

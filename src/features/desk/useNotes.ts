@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
+import { addNote, NOTE_LIMIT } from './noteList';
+import type { Note } from './noteList';
 import { loadNotes, saveNotes } from './storage';
-
-export interface Note {
-  id: string;
-  x: number;
-  y: number;
-  text: string;
-  color: string;
-}
-
-export const NOTE_LIMIT = 20;
 
 export function useNotes(userId: number) {
   const [notes, setNotes] = useState<Note[] | null>(null);
@@ -29,12 +21,7 @@ export function useNotes(userId: number) {
     notes: notes ?? [],
     failed,
     full: (notes?.length ?? 0) >= NOTE_LIMIT,
-    add: (color: string) =>
-      change((all) => {
-        if (all.length >= NOTE_LIMIT) return all;
-        const offset = (all.length % 6) * 24;
-        return [...all, { id: crypto.randomUUID(), x: -360 + offset, y: 110 + offset, text: '', color }];
-      }),
+    add: (color: string) => change((all) => addNote(all, color)),
     edit: (id: string, patch: Partial<Note>) => change((all) => all.map((n) => (n.id === id ? { ...n, ...patch } : n))),
     remove: (id: string) => change((all) => all.filter((n) => n.id !== id)),
   };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { touches } from './ink';
 import type { Point, Stroke } from './ink';
@@ -7,6 +7,7 @@ import { loadStrokes, saveStrokes } from './storage';
 export type Tool = 'pen' | 'eraser';
 
 export const ERASER_RADIUS = 10;
+const HISTORY_LIMIT = 50;
 
 function pointsFrom(event: PointerEvent<SVGSVGElement>): Point[] {
   const box = event.currentTarget.getBoundingClientRect();
@@ -29,6 +30,9 @@ export function useInk(userId: number, tool: Tool, size: number, color: string) 
   const drawing = useRef<Stroke | null>(null);
   const pointer = useRef<number | null>(null);
   const last = useRef<Point | null>(null);
+  const history = useRef<Stroke[][]>([]);
+  const before = useRef<Stroke[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +53,35 @@ export function useInk(userId: number, tool: Tool, size: number, color: string) 
     current.current = next;
     setStrokes(next);
   }
+
+  function persist() {
+    // After a failed load, never save: it would overwrite the stored desk.
+    if (status !== 'ready' || current.current === saved.current) return;
+    saved.current = current.current;
+    saveStrokes(userId, current.current).catch(() => setStatus('error'));
+  }
+
+  function undo() {
+    if (pointer.current !== null) return;
+    const previous = history.current.pop();
+    if (!previous) return;
+    update(previous);
+    setCanUndo(history.current.length > 0);
+    persist();
+  }
+
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+    if (typing || event.shiftKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
+    event.preventDefault();
+    undo();
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onUndoKey(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   function erase(point: Point) {
     const [fx, fy] = last.current ?? point;
@@ -75,6 +108,7 @@ export function useInk(userId: number, tool: Tool, size: number, color: string) 
     if (status === 'loading' || pointer.current !== null || event.button !== 0) return;
     pointer.current = event.pointerId;
     last.current = null;
+    before.current = current.current;
     event.currentTarget.setPointerCapture(event.pointerId);
     if (tool === 'pen') {
       drawing.current = { id: crypto.randomUUID(), points: [], size, color, simulatePressure: event.pointerType !== 'pen' };
@@ -93,16 +127,18 @@ export function useInk(userId: number, tool: Tool, size: number, color: string) 
     drawing.current = null;
     setLive(null);
 
-    // After a failed load, never save: it would overwrite the stored desk.
-    if (status !== 'ready' || current.current === saved.current) return;
-    saved.current = current.current;
-    saveStrokes(userId, current.current).catch(() => setStatus('error'));
+    if (current.current === before.current) return;
+    history.current = [...history.current, before.current].slice(-HISTORY_LIMIT);
+    setCanUndo(true);
+    persist();
   }
 
   return {
     strokes,
     live,
     status,
+    undo,
+    canUndo,
     handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd },
   };
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PointerEvent } from 'react';
 import { IconX } from '@tabler/icons-react';
-import type { Note } from './useNotes';
+import type { Note } from './noteList';
 
 interface Props {
   note: Note;
@@ -17,7 +17,7 @@ export function StickyNote({ note, onEdit, onRemove }: Props) {
   }
 
   function drop() {
-    if (drag) onEdit(note.id, { x: note.x + drag.dx, y: Math.max(0, note.y + drag.dy) });
+    if (drag) onEdit(note.id, { x: note.x + drag.dx, y: Math.max(112, note.y + drag.dy) });
     setDrag(null);
   }
 

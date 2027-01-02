@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AuthProvider, ProtectedRoute, PublicOnlyRoute } from './contexts/AuthContext';
 import { CompleteProfilePage } from './features/auth/CompleteProfilePage';
@@ -9,6 +9,8 @@ import { LoginPage } from './features/auth/LoginPage';
 import { SignupPage } from './features/auth/SignupPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { AuthLayout } from './components/auth/AuthLayout';
+import { ComingSoonPage } from './features/home/ComingSoonPage';
+import { HomeLayout } from './features/home/HomeLayout';
 
 const DeskPage = lazy(() => import('./features/desk/DeskPage'));
 
@@ -52,7 +54,12 @@ function AnimatedRoutes() {
             </Route>
           </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Suspense><DeskPage /></Suspense>} />
+            <Route element={<HomeLayout />}>
+              <Route path="/" element={<DeskPage />} />
+              {['Progress', 'Calendar', 'Search', 'Discover'].map((title) => (
+                <Route key={title} path={`/${title.toLowerCase()}`} element={<ComingSoonPage title={title} />} />
+              ))}
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

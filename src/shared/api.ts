@@ -69,7 +69,7 @@ api.interceptors.request.use(
     }
 
     if (import.meta.env.VITE_IS_PRODUCTION === 'false') {
-      log('Request:', { method: config.method?.toUpperCase(), url: config.url, data: config.data });
+      log('Request:', { method: config.method?.toUpperCase(), url: config.url });
     }
     return config;
   },

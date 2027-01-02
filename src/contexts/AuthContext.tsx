@@ -7,7 +7,7 @@ import type { ApiError } from '../shared/api';
 import type { User } from '../types/user';
 
 const ME_KEY = ['me'] as const;
-const isDev = import.meta.env.VITE_IS_PRODUCTION === 'false';
+const isDev = import.meta.env.DEV && import.meta.env.VITE_IS_PRODUCTION === 'false';
 
 const DEV_USER: User = {
   id: 1,

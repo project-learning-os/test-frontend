@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
-import { IconAdjustmentsHorizontal, IconArrowBackUp, IconArrowForwardUp, IconArrowRight, IconCircle, IconDiamond, IconEraser, IconFrame, IconKeyboard, IconLine, IconPencil, IconPointer, IconPointerBolt, IconSquare, IconTypography } from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { IconArrowBackUp, IconArrowForwardUp, IconArrowRight, IconCircle, IconDiamond, IconEraser, IconFrame, IconHandStop, IconKeyboard, IconLine, IconPencil, IconPointer, IconPointerBolt, IconSquare, IconTypography } from '@tabler/icons-react';
 import { Dialog } from 'radix-ui';
 
 const TOOLS = [
-  ['selection', 'Select', IconPointer, 'V'], ['freedraw', 'Pen', IconPencil, 'P'], ['eraser', 'Eraser', IconEraser, 'E'],
+  ['selection', 'Select', IconPointer, 'V'], ['hand', 'Hand', IconHandStop, 'H'], ['freedraw', 'Pen', IconPencil, 'P'], ['eraser', 'Eraser', IconEraser, 'E'],
   ['rectangle', 'Rectangle', IconSquare, 'R'], ['ellipse', 'Ellipse', IconCircle, 'O'], ['diamond', 'Diamond', IconDiamond, 'D'],
   ['arrow', 'Arrow', IconArrowRight, 'A'], ['line', 'Line', IconLine, 'L'], ['text', 'Text', IconTypography, 'T'],
   ['frame', 'Frame', IconFrame, 'F'], ['laser', 'Laser pointer', IconPointerBolt, 'K'],
 ] as const;
+// Tools with nothing to set.
+const PLAIN: string[] = ['hand', 'eraser', 'laser', 'frame'];
 export type ToolType = (typeof TOOLS)[number][0];
 export type Style = Record<string, string | number | null>;
 /** [key, code, ctrl or cmd, shift] of an Excalidraw shortcut. */
@@ -36,9 +37,8 @@ const ACTIONS: [string, Keys][] = [
   ['Align top', ['ArrowUp', 'ArrowUp', true, true]], ['Align bottom', ['ArrowDown', 'ArrowDown', true, true]],
 ];
 
-export const rail = 'glass shrink-0 self-center overflow-auto rounded-3xl p-1 max-h-full';
-export const railButton = 'press relative grid size-9 shrink-0 place-items-center rounded-full disabled:opacity-30';
-const chip = 'press rounded-full px-2.5 py-1 text-xs hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+export const railButton = 'press relative grid size-10 shrink-0 place-items-center rounded-full disabled:opacity-30';
+const chip = 'press rounded-full px-2.5 py-1 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 interface Props {
   tool: string;
@@ -53,9 +53,61 @@ interface Props {
 }
 
 export function ToolRails({ tool, selected, values, onTool, onStyle, onKeys, help, onHelp }: Props) {
-  const [open, setOpen] = useState(false);
-  const kinds = selected.length ? selected : [tool];
-  const at = TOOLS.findIndex(([id]) => id === tool);
+  const [menu, setMenu] = useState<ToolType | null>(null);
+  const [bubble, setBubble] = useState<{ x: number; y: number } | null>(null);
+  const [place, setPlace] = useState({ left: 0, scale: 1 });
+  const panel = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
+  const timer = useRef<number>(undefined);
+  const find = (id: string) => dock.current?.querySelector<HTMLElement>(`[data-tool="${id}"]`);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const button = find(tool);
+      if (button) setBubble({ x: button.offsetLeft, y: button.offsetTop });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [tool]);
+
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !dock.current?.contains(e.target as Node)) setMenu(null);
+    };
+    document.addEventListener('pointerdown', close, true);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close, true);
+      document.removeEventListener('keydown', close);
+    };
+  }, []);
+
+  function show(id: ToolType) {
+    clearTimeout(timer.current);
+    if (PLAIN.includes(id)) return setMenu(null);
+    setMenu(id);
+  }
+
+  const kinds: string[] = menu === 'selection' ? selected : menu ? [menu] : [];
+  // Menus with many settings use two columns.
+  const wide = CHOICES.filter(([, , , types]) => kinds.some((k) => types.includes(k))).length > 2;
+
+  // Centre the menu on its tool, keep it on screen, and shrink it if the window is too short.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const button = menu && find(menu);
+      if (!button || !panel.current) return;
+      const box = dock.current!.getBoundingClientRect();
+      const width = panel.current.offsetWidth;
+      const centre = box.left + button.offsetLeft + button.offsetWidth / 2;
+      const left = Math.max(8, Math.min(centre - width / 2, window.innerWidth - width - 8)) - box.left;
+      setPlace({ left, scale: Math.min(1, (box.top - 16) / panel.current.offsetHeight) });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [menu, selected.join()]);
   const swatches = (label: string, key: string, colors: string[]) => (
     <fieldset>
       <legend className="mb-1 text-xs text-muted-foreground">{label}</legend>
@@ -72,8 +124,34 @@ export function ToolRails({ tool, selected, values, onTool, onStyle, onKeys, hel
 
   return (
     <>
-      {open && (
-        <div role="group" aria-label="Style options" className="glass drop absolute top-1/2 right-26 z-20 flex max-h-[95svh] w-60 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-3xl p-3 portrait:inset-x-2 portrait:top-auto portrait:bottom-24 portrait:max-h-[45svh] portrait:w-auto portrait:translate-y-0">
+      <div
+        ref={dock}
+        role="toolbar"
+        aria-label="Tools"
+        className="glass absolute bottom-4 left-1/2 z-20 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap justify-center rounded-[1.75rem] p-1.5"
+        onPointerEnter={() => clearTimeout(timer.current)}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') timer.current = window.setTimeout(() => setMenu(null), 300);
+        }}
+      >
+        {/* Drawn once measured, so it does not slide in from the corner on every page. */}
+        {bubble && <span aria-hidden className="thumb absolute top-0 left-0 size-10 rounded-full bg-primary" style={{ translate: `${bubble.x}px ${bubble.y}px` }} />}
+        {TOOLS.map(([id, label, Icon, key]) => (
+          <button key={id} data-tool={id} aria-label={label} title={PLAIN.includes(id) ? `${label} (${key})` : undefined} aria-pressed={tool === id} className={`${railButton} ${tool === id ? 'text-primary-foreground' : ''}`} onPointerEnter={(e) => e.pointerType === 'mouse' && show(id)} onClick={() => { onTool(id); show(id); }}>
+            <Icon size={19} stroke={1.7} />
+          </button>
+        ))}
+        <span aria-hidden className="mx-1 h-6 w-px self-center bg-foreground/15" />
+        <button aria-label="Undo" title="Undo" className={railButton} onPointerEnter={() => setMenu(null)} onClick={() => onKeys(['z', 'KeyZ', true])}><IconArrowBackUp size={19} stroke={1.7} /></button>
+        <button aria-label="Redo" title="Redo" className={railButton} onClick={() => onKeys(['z', 'KeyZ', true, true])}><IconArrowForwardUp size={19} stroke={1.7} /></button>
+        <button aria-label="Shortcuts" title="Shortcuts (?)" className={railButton} onClick={() => onHelp(true)}><IconKeyboard size={19} stroke={1.7} /></button>
+        <div inert={!menu} data-open={menu ? true : undefined} className={`pop slide absolute bottom-full left-0 pb-2 ${wide ? 'w-[min(32rem,calc(100vw-1rem))]' : 'w-64'}`} style={{ translate: `${place.left}px` }}>
+          <div role="group" aria-label="Style options" ref={panel} className={`glass grid origin-bottom gap-x-4 gap-y-2.5 rounded-3xl p-3 ${wide ? 'sm:grid-cols-2' : ''}`} style={{ scale: `${place.scale}` }}>
+            <p className="col-span-full text-sm font-medium">{TOOLS.find(([id]) => id === menu)?.[1]}</p>
+            {menu === 'selection' && !selected.length ? (
+              <p className="text-xs text-muted-foreground">Select something on the page to change it.</p>
+            ) : (
+              <>
           {swatches('Colour', 'strokeColor', INK)}
           {kinds.some((k) => ['rectangle', 'ellipse', 'diamond', 'line'].includes(k)) && swatches('Background', 'backgroundColor', FILL)}
           {CHOICES.filter(([, , , types]) => kinds.some((k) => types.includes(k))).map(([label, key, options]) => (
@@ -88,33 +166,20 @@ export function ToolRails({ tool, selected, values, onTool, onStyle, onKeys, hel
             Opacity
             <input type="range" min={10} max={100} step={10} value={Number(values.opacity)} className="w-full accent-primary" onChange={(e) => onStyle({ opacity: Number(e.target.value) })} />
           </label>
-          {selected.length > 0 && (
-            <div className="flex flex-wrap gap-1">
+          {menu === 'selection' && (
+            <div className="col-span-full flex flex-wrap gap-1">
               {ACTIONS.map(([name, keys]) => <button key={name} className={chip} onClick={() => onKeys(keys)}>{name}</button>)}
             </div>
           )}
-        </div>
-      )}
-      <div role="toolbar" aria-label="Tools" className={rail}>
-        <div className="relative grid grid-cols-2 portrait:grid-cols-8">
-          {at >= 0 && (
-            <span aria-hidden className="thumb absolute top-0 left-0 size-9 translate-x-(--x) translate-y-(--y) rounded-full bg-primary portrait:translate-x-(--px) portrait:translate-y-(--py)" style={{ '--x': `${(at % 2) * 36}px`, '--y': `${Math.floor(at / 2) * 36}px`, '--px': `${(at % 8) * 36}px`, '--py': `${Math.floor(at / 8) * 36}px` } as CSSProperties} />
-          )}
-          {TOOLS.map(([id, label, Icon, key]) => (
-            <button key={id} aria-label={label} title={`${label} (${key})`} aria-pressed={tool === id} className={`${railButton} ${tool === id ? 'text-primary-foreground' : ''}`} onClick={() => onTool(id)}>
-              <Icon size={18} stroke={1.7} />
-            </button>
-          ))}
-          <button aria-label="Style options" title="Style options" aria-expanded={open} className={`${railButton} aria-expanded:bg-accent`} onClick={() => setOpen(!open)}><IconAdjustmentsHorizontal size={18} stroke={1.7} /></button>
-          <button aria-label="Undo" title="Undo" className={railButton} onClick={() => onKeys(['z', 'KeyZ', true])}><IconArrowBackUp size={18} stroke={1.7} /></button>
-          <button aria-label="Redo" title="Redo" className={railButton} onClick={() => onKeys(['z', 'KeyZ', true, true])}><IconArrowForwardUp size={18} stroke={1.7} /></button>
-          <button aria-label="Shortcuts" title="Shortcuts (?)" className={railButton} onClick={() => onHelp(true)}><IconKeyboard size={18} stroke={1.7} /></button>
+              </>
+            )}
+          </div>
         </div>
       </div>
       <Dialog.Root open={help} onOpenChange={onHelp}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-30 bg-foreground/20" />
-          <Dialog.Content aria-describedby={undefined} className="glass fixed top-1/2 left-1/2 z-30 max-h-[85svh] w-[min(22rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl p-5 text-sm">
+          <Dialog.Overlay className="shade fixed inset-0 z-30 bg-foreground/20" />
+          <Dialog.Content aria-describedby={undefined} className="modal glass fixed top-1/2 left-1/2 z-30 max-h-[85svh] w-[min(22rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl p-5 text-sm">
             <Dialog.Title className="mb-3 font-heading font-semibold">Keyboard shortcuts</Dialog.Title>
             {[...TOOLS.map(([, label, , key]) => [label, key]), ['Undo', 'Ctrl/⌘ Z'], ['Redo', 'Ctrl/⌘ Shift Z'], ['Duplicate', 'Ctrl/⌘ D'], ['Copy, paste', 'Ctrl/⌘ C, V'], ['Select all', 'Ctrl/⌘ A'], ['Group', 'Ctrl/⌘ G'], ['Delete', 'Delete']].map(([label, key]) => (
               <p key={label} className="flex justify-between py-1">{label}<kbd className="text-muted-foreground">{key}</kbd></p>

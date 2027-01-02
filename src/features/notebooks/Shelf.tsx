@@ -35,7 +35,7 @@ export function Shelf() {
         </div>
         <ul className="flex flex-col gap-1 pl-2">
           {notebooks.slice(0, 6).map((n) => (
-            <li key={n.id} className="group relative pr-8">
+            <li key={n.id} className="group relative">
               <Link to={`/notebooks/${n.id}`} className="relative flex h-10 items-center rounded-r-md rounded-l-sm border-b-2 border-black/20 pr-3 pl-5 text-sm font-medium text-neutral-900 shadow-sm transition-[filter,box-shadow] hover:shadow-md hover:brightness-105" style={{ background: n.color }}>
                 <Rings count={4} />
                 <span className="truncate">{n.title}</span>
@@ -43,7 +43,7 @@ export function Shelf() {
               <button
                 aria-label={n.pinned ? `Unpin ${n.title}` : `Pin ${n.title}`}
                 aria-pressed={n.pinned}
-                className={`press absolute top-1.5 right-0 grid size-7 place-items-center rounded-full text-neutral-900 ${n.pinned ? '' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'}`}
+                className={`press absolute top-1.5 left-full ml-1 grid size-7 place-items-center rounded-full text-neutral-900 ${n.pinned ? '' : 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'}`}
                 onClick={() => setPinned(n.id, !n.pinned).then(refresh).catch(fail)}
               >
                 {n.pinned ? <IconPinnedFilled size={15} /> : <IconPin size={15} stroke={1.7} />}

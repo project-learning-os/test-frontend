@@ -66,8 +66,8 @@ export function NotebookForm({ trigger, heading, initial, onSubmit }: Props) {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-30 bg-black/30" />
-        <Dialog.Content aria-describedby={undefined} className="fixed top-1/2 left-1/2 z-30 max-h-[90svh] w-[min(24rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-card p-6 shadow-2xl">
+        <Dialog.Overlay className="shade fixed inset-0 z-30 bg-black/30" />
+        <Dialog.Content aria-describedby={undefined} className="modal fixed top-1/2 left-1/2 z-30 max-h-[90svh] w-[min(24rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-card p-6 shadow-2xl">
           <Dialog.Title className="mb-3 font-heading text-lg font-semibold">{heading}</Dialog.Title>
           <Fields
             initial={initial}

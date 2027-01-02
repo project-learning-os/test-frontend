@@ -6,6 +6,7 @@ import { Rings } from './Rings';
 import type { Details } from './NotebookForm';
 import { createNotebook, removeNotebook, saveNotebook, setPinned } from './store';
 import { useNotebooks } from './useNotebooks';
+import { ConfirmDelete } from './ConfirmDelete';
 
 export default function NotebooksPage() {
   const { userId, notebooks, isLoading, isError, refresh } = useNotebooks();
@@ -54,9 +55,13 @@ export default function NotebooksPage() {
               <button className="press grid size-8 place-items-center rounded-full" aria-label={n.pinned ? 'Unpin' : 'Pin'} onClick={() => run(setPinned(n.id, !n.pinned))}>
                 {n.pinned ? <IconPinnedFilled size={16} /> : <IconPin size={16} stroke={1.7} />}
               </button>
-              <button className="press grid size-8 place-items-center rounded-full" aria-label="Delete notebook" onClick={() => confirm(`Delete “${n.title}” and its pages?`) && run(removeNotebook(n.id))}>
-                <IconTrash size={16} stroke={1.7} />
-              </button>
+              <ConfirmDelete
+                title={`Delete “${n.title}”?`}
+                description="The notebook and all its pages will be deleted. You can’t undo this."
+                action="Delete notebook"
+                onConfirm={() => run(removeNotebook(n.id))}
+                trigger={<button className="press grid size-8 place-items-center rounded-full" aria-label="Delete notebook"><IconTrash size={16} stroke={1.7} /></button>}
+              />
             </div>
           </li>
         ))}

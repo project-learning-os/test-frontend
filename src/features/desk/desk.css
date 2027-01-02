@@ -30,3 +30,12 @@
 .dock > * { transition: translate 280ms var(--out), opacity 180ms, width 280ms var(--out), scale 120ms var(--out), background-color 200ms; }
 .grow { transition: width 280ms var(--out), opacity 200ms; }
 @media (prefers-reduced-motion: reduce) { .desk *, header * { transition: none !important; } }
+/* One hover tint for every control. A layer on top, so it also shows on coloured buttons. */
+@media (hover: hover) { .press:hover:not(:disabled) { background-image: linear-gradient(color-mix(in oklab, var(--foreground) 8%, transparent), color-mix(in oklab, var(--foreground) 8%, transparent)); } }
+.modal { animation: modal-in 220ms var(--out); }
+.modal[data-state='closed'] { animation: modal-out 140ms ease-in forwards; }
+.shade { animation: fade-in 220ms var(--out); }
+.shade[data-state='closed'] { animation: modal-out 140ms ease-in forwards; }
+@keyframes modal-in { from { opacity: 0; scale: .96; } }
+@keyframes modal-out { to { opacity: 0; scale: .98; } }
+@keyframes fade-in { from { opacity: 0; } }

@@ -44,8 +44,8 @@ export function AvatarMenu() {
     </DropdownMenu.Root>
     <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-30 bg-foreground/20" />
-        <AlertDialog.Content className="glass fixed top-1/2 left-1/2 z-40 w-[min(20rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl p-5">
+        <AlertDialog.Overlay className="shade fixed inset-0 z-30 bg-foreground/20" />
+        <AlertDialog.Content className="modal glass fixed top-1/2 left-1/2 z-40 w-[min(20rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl p-5">
           <AlertDialog.Title className="font-heading font-semibold">Log out?</AlertDialog.Title>
           <AlertDialog.Description className="mt-1 text-sm text-muted-foreground">You’ll need to sign in again to get back to your desk.</AlertDialog.Description>
           <div className="mt-5 flex justify-end gap-2 text-sm">
